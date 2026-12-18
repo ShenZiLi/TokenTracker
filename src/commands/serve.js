@@ -234,6 +234,8 @@ async function cmdServe(argv) {
       openInBrowser(url);
     }
   }
+  server.once("close", handleApi.stopGithubUsageSync);
+  void handleApi.startGithubUsageSync();
 
   // A large Windows runtime copy can take tens of seconds. Health probes and
   // the dashboard must already work while maintenance is in progress.
@@ -323,6 +325,7 @@ async function cmdServe(argv) {
   // 5. Graceful shutdown
   const shutdown = () => {
     process.stdout.write("\nShutting down...\n");
+    handleApi.stopGithubUsageSync();
     nativeBackgroundSync?.stop();
     ollamaProxy?.stop();
     server.close(() => process.exit(0));

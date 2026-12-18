@@ -2,12 +2,24 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { copy } from "../../lib/copy";
 import { Button } from "../../ui/components/Button.jsx";
-import { SectionCard, SettingsRow } from "./Controls.jsx";
-import { localUsageAction, readLocalUsageDevices, LOCAL_USAGE_CHANGED_EVENT, LOCAL_USAGE_MAX_BYTES } from "../../lib/local-usage-transfer";
+import { SectionCard, SettingsRow, ToggleSwitch } from "./Controls.jsx";
+import { localUsageAction, readGithubUsageStatus, readLocalUsageDevices, LOCAL_USAGE_CHANGED_EVENT, LOCAL_USAGE_MAX_BYTES } from "../../lib/local-usage-transfer";
 import { saveLocalUsageExport } from "../../lib/native-bridge";
+import { formatDateLocal } from "../../lib/date-range";
 
 const ERROR_CODES = new Set(["invalid_snapshot", "self_import", "snapshot_conflict", "preview_changed",
-  "transfer_busy", "legacy_imports", "invalid_queue", "invalid_state", "identity_unavailable", "too_many_devices", "unknown_device"]);
+  "transfer_busy", "legacy_imports", "invalid_queue", "invalid_state", "identity_unavailable", "too_many_devices", "unknown_device",
+  "github_invalid_repo", "github_private_required", "github_auth_required", "github_access_denied", "github_repo_changed",
+  "github_invalid_history", "github_write_rejected", "github_request_failed", "github_invalid_schedule"]);
+
+function formatSyncTime(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  const day = formatDateLocal(date);
+  if (!day) return "";
+  const time = [date.getHours(), date.getMinutes(), date.getSeconds()].map((part) => String(part).padStart(2, "0"));
+  return `${day} ${time.join(":")}`;
+}
 
 function LocalDataNotice({ children, tone = "neutral", role }) {
   const isError = tone === "error";
@@ -25,6 +37,12 @@ function LocalDataNotice({ children, tone = "neutral", role }) {
 export function LocalDataSection({ active = true }) {
   const fileInput = useRef(null);
   const [devices, setDevices] = useState([]);
+  const [github, setGithub] = useState(null);
+  const [repository, setRepository] = useState("");
+  const [intervalValue, setIntervalValue] = useState("1");
+  const [intervalUnit, setIntervalUnit] = useState("days");
+  const savedValue = github?.auto_interval_value ?? 1;
+  const savedUnit = github?.auto_interval_unit ?? "days";
   const [pending, setPending] = useState(null);
   const [removing, setRemoving] = useState("");
   const [busy, setBusy] = useState(false);
@@ -32,8 +50,9 @@ export function LocalDataSection({ active = true }) {
   const [status, setStatus] = useState("");
   const [unavailable, setUnavailable] = useState("");
   const load = useCallback(async () => {
-    const data = await readLocalUsageDevices();
+    const data = await readLocalUsageDevices({ includeGithub: true });
     setDevices(data.devices || []);
+    setGithub(data.github || null);
     setUnavailable("");
   }, []);
   const refreshDevices = useCallback(async () => {
@@ -48,6 +67,34 @@ export function LocalDataSection({ active = true }) {
     if (!active) return;
     refreshDevices();
   }, [active, refreshDevices]);
+  useEffect(() => {
+    setIntervalValue(String(savedValue));
+    setIntervalUnit(savedUnit);
+  }, [github?.repo, savedValue, savedUnit]);
+  useEffect(() => {
+    if (!active || busy || !github?.auto_enabled) return;
+    let disposed = false;
+    let checking = false;
+    const timer = setInterval(async () => {
+      if (checking) return;
+      checking = true;
+      try {
+        const latest = await readGithubUsageStatus();
+        if (disposed) return;
+        if (latest.last_synced_at !== github.last_synced_at) {
+          const data = await readLocalUsageDevices({ includeGithub: true });
+          if (disposed) return;
+          setGithub(data.github);
+          setDevices(data.devices || []);
+          setUnavailable("");
+          window.dispatchEvent(new Event(LOCAL_USAGE_CHANGED_EVENT));
+        } else if (latest.repo !== github.repo || latest.auto_enabled !== github.auto_enabled ||
+            latest.auto_interval_value !== savedValue || latest.auto_interval_unit !== savedUnit) setGithub(latest);
+      } catch { /* Leave the last known status visible while offline. */ }
+      finally { checking = false; }
+    }, 30_000);
+    return () => { disposed = true; clearInterval(timer); };
+  }, [active, busy, github, savedValue, savedUnit]);
 
   async function run(action) {
     setBusy(true);
@@ -62,6 +109,22 @@ export function LocalDataSection({ active = true }) {
   async function changed() {
     window.dispatchEvent(new Event(LOCAL_USAGE_CHANGED_EVENT));
     await refreshDevices();
+  }
+  async function syncGithub() {
+    await run(async () => {
+      try {
+        const result = await localUsageAction("github_sync");
+        setGithub((current) => current && { ...current, last_synced_at: result.last_synced_at });
+        setStatus(copy("settings.local_data.github_synced", { count: result.received }));
+      } finally {
+        await changed();
+      }
+    });
+  }
+  function configureAuto(enabled, value, unit) {
+    return run(async () => setGithub(await localUsageAction("github_auto", {
+      repo: github.repo, enabled, interval_value: value, interval_unit: unit,
+    })));
   }
   async function exportUsage() {
     await run(async () => {
@@ -105,6 +168,70 @@ export function LocalDataSection({ active = true }) {
           control={<Button variant="secondary" size="sm" disabled={busy} onClick={() => fileInput.current?.click()}>{copy("settings.local_data.choose")}</Button>} />
         <input ref={fileInput} type="file" accept=".json,application/json" className="hidden" aria-label={copy("settings.local_data.choose")} onChange={selectFile} />
       </SectionCard>
+      {github && (
+        <SectionCard title={copy("settings.local_data.github_title")} subtitle={copy("settings.local_data.github_scope")}>
+          {github.repo || github.code ? (
+            <SettingsRow label={github.repo || copy("settings.local_data.error.invalid_state")}
+              hint={github.repo && copy("settings.local_data.github_last_sync", {
+                time: formatSyncTime(github.last_synced_at) || copy("settings.local_data.github_never_synced"),
+              })}
+              control={<div className="flex flex-wrap gap-2">
+                {github.repo && <Button size="sm" disabled={busy} onClick={syncGithub}>
+                  {copy("settings.local_data.github_sync")}
+                </Button>}
+                <Button variant="secondary" size="sm" disabled={busy} onClick={() => run(async () => {
+                  setGithub(await localUsageAction("github_disconnect"));
+                  setRepository("");
+                })}>{copy("settings.local_data.github_disconnect")}</Button>
+              </div>} />
+          ) : (
+            <form className="flex flex-wrap items-end gap-2 py-3" onSubmit={(event) => {
+              event.preventDefault();
+              run(async () => setGithub(await localUsageAction("github_bind", { repo: repository })));
+            }}>
+              <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+                {copy("settings.local_data.github_repo")}
+                <input value={repository} onChange={(event) => setRepository(event.target.value)}
+                  disabled={busy} maxLength={220} autoComplete="off" spellCheck={false}
+                  className="min-w-0 rounded-md border border-oai-gray-200 bg-transparent px-3 py-2 dark:border-oai-gray-700" />
+              </label>
+              <Button variant="secondary" size="sm" type="submit" disabled={busy || !repository.trim()}>
+                {copy("settings.local_data.github_bind")}
+              </Button>
+            </form>
+          )}
+          {github.repo && (
+            <>
+              <SettingsRow label={copy("settings.local_data.github_auto")}
+                hint={copy("settings.local_data.github_auto_hint")}
+                control={<ToggleSwitch checked={github.auto_enabled === true} disabled={busy}
+                  ariaLabel={copy("settings.local_data.github_auto")}
+                  onChange={() => configureAuto(!github.auto_enabled, savedValue, savedUnit)} />} />
+              <SettingsRow label={copy("settings.local_data.github_interval")}
+                control={<form className="flex flex-wrap items-center gap-2" onSubmit={(event) => {
+                  event.preventDefault();
+                  configureAuto(github.auto_enabled === true, Number(intervalValue), intervalUnit);
+                }}>
+                  <input type="number" min="1" step="1" value={intervalValue} disabled={busy}
+                    aria-label={copy("settings.local_data.github_interval")}
+                    onChange={(event) => setIntervalValue(event.target.value)}
+                    className="w-24 rounded-md border border-oai-gray-200 bg-transparent px-2 py-2 dark:border-oai-gray-700" />
+                  <select aria-label={copy("settings.local_data.github_unit")} value={intervalUnit} disabled={busy}
+                    onChange={(event) => setIntervalUnit(event.target.value)}
+                    className="rounded-md border border-oai-gray-200 bg-transparent px-2 py-2 dark:border-oai-gray-700">
+                    <option value="minutes">{copy("settings.local_data.github_minutes")}</option>
+                    <option value="hours">{copy("settings.local_data.github_hours")}</option>
+                    <option value="days">{copy("settings.local_data.github_days")}</option>
+                  </select>
+                  <Button variant="secondary" size="sm" type="submit" disabled={busy || !/^\d+$/.test(intervalValue) ||
+                    Number(intervalValue) < 1 || (Number(intervalValue) === savedValue && intervalUnit === savedUnit)}>
+                    {copy("settings.local_data.github_save_interval")}
+                  </Button>
+                </form>} />
+            </>
+          )}
+        </SectionCard>
+      )}
       {pending && (
         <SectionCard title={copy("settings.local_data.preview")}>
           <div className="space-y-3 py-3 text-sm">

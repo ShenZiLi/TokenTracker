@@ -221,12 +221,18 @@ function createLocalUsageTransfer({ queuePath, normalizeRow, identity }) {
       token: digest([snapshot, value.revision, rows]) };
   }
   return {
-    async exportSnapshot() {
+    machineId() { return self().id; },
+    async exportSnapshot({ previous } = {}) {
       return locked(async () => {
         const value = structuredClone(await state());
         const rows = (await ownRows()).filter((row) => !isAccountLevelSource(row.source));
         const snapshot = validateSnapshot({ schema: rows.some((row) => row.cost_coverage) ? COVERED_SCHEMA : SCHEMA, scope: "device-history", machine: self(),
           sequence: value.sequence + 1, exported_at: new Date().toISOString(), rows });
+        if (previous) {
+          if (previous.sequence > value.sequence) fail("snapshot_conflict", 409);
+          const content = (item) => digest([item.schema, item.machine, item.rows]);
+          if (content(previous) === content(snapshot)) return previous;
+        }
         value.sequence++;
         await write(value);
         return snapshot;
@@ -308,4 +314,4 @@ function createLocalUsageTransfer({ queuePath, normalizeRow, identity }) {
   };
 }
 
-module.exports = { createLocalUsageTransfer, MAX_BYTES };
+module.exports = { createLocalUsageTransfer, validateSnapshot, validId, MAX_BYTES, MAX_DEVICES };

@@ -8,6 +8,8 @@
 
 An accurate, local-first token usage and cost dashboard for **49 AI coding tools** — plus a desktop pet, **4 native widgets**, and **15 achievement tracks**. No cloud account, no API keys, no setup.
 
+**🆕 New: [GitHub private repository sync](#github-private-repo-sync)** — merge usage history across all your computers with your own private GitHub repo. No cloud account needed.
+
 [![npm version](https://img.shields.io/npm/v/tokentracker-cli.svg?color=blue)](https://www.npmjs.com/package/tokentracker-cli)
 [![npm downloads](https://img.shields.io/npm/dm/tokentracker-cli.svg?color=brightgreen)](https://www.npmjs.com/package/tokentracker-cli)
 [![Homebrew](https://img.shields.io/github/v/release/xiufengsun/TokenTracker?label=brew&color=F8B73E&logo=homebrew&logoColor=white)](https://github.com/xiufengsun/homebrew-tokentracker)
@@ -69,6 +71,23 @@ An accurate, local-first token usage and cost dashboard for **49 AI coding tools
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/M4M11XSNWD)
 
 </div>
+
+---
+
+This project is tested with BrowserStack.
+
+---
+
+## 🗂️ New: Sync usage across devices with a GitHub private repository <a id="github-private-repo-sync"></a>
+
+Keep your usage history in sync across every computer **without a cloud account**: connect a dedicated GitHub private repository in **Settings → App → Local data → GitHub private sync**, sign in once per device with `gh auth login --hostname github.com`, then click **Sync now**. Every device connected to the same private repository merges its usage history.
+
+<img src="docs/screenshots/github-private-sync.png" alt="GitHub private sync settings: bound repository, last sync time, Sync now, automatic sync toggle and interval" width="820" />
+
+- 🔒 **Private & local-first** — history stays in your own private GitHub repository. Only device-level usage snapshots (token counts, tools, models, time buckets, device label) are stored — never prompts, responses, code or credentials.
+- 🔁 **Manual + automatic** — **Sync now** anytime. Automatic sync is **on by default** and runs **every 1 day**; change the interval to any positive whole number of **minutes, hours or days** (1 minute – 365 days).
+- 🖥️ **Multi-device** — bind the same private repository on each device to merge usage across machines. The panel shows the **last sync time** and lets you **Disconnect**.
+- 📖 Full setup steps: [GitHub private repository sync](#github-private-repo-sync-guide).
 
 ---
 
@@ -151,6 +170,7 @@ An Arch `PKGBUILD` for a local pacman install lives in `TokenTrackerLinux/packag
 
 ## ✨ Features
 
+- 🗂️ **GitHub private repo sync (no cloud account)** — Open **Settings → Local data → GitHub private sync**, connect a dedicated private repository, and merge usage history across every computer that connects to the same repo. Run `gh auth login --hostname github.com` on each device, then click **Sync now**; automatic sync is on by default (every 1 day) with a customizable positive interval in minutes, hours, or days, and the panel shows the last sync time.
 - 🔌 **49 AI tools out of the box** — Claude Code, Codex CLI, AStudio, Cursor, Gemini CLI, Antigravity, Kiro, OpenCode, OpenSquilla, OpenClaw, Every Code, Hermes Agent, GitHub Copilot, Kimi Code, CodeBuddy, WorkBuddy, WorkBuddy AI, Grok Build, oh-my-pi, OmO, pi, free-pi, Dots, Prime Agent, Craft Agents, Reasonix, Muse Code, Kilo CLI, Kilo Code, Roo Code, Zed Agent, Goose, Droid, Mimo Code, DuMate, ZCode, Qoder, AnythingLLM Desktop, Claude Science, DeepSeek Harness, TRAE Work CN, LM Studio, Unsloth Studio, Devin CLI, Cline, MiniMax Code, Command Code, DeepAI Code, TRAE
 - 🏠 **Local-first** — Runs on your machine. Parses logs locally with no account or API keys needed.
 - 🚀 **Zero config** — Hooks auto-install on first run. From zero to dashboard in 30 seconds.
@@ -399,6 +419,19 @@ Most users never need this — defaults are sensible. For advanced setups:
 | `TOKENTRACKER_DEEPAI_CODE_AGENT_DIR` | Override a single DeepAI Code embedded pi agent directory | auto |
 | `TOKENTRACKER_FREE_PI_HOME` | Override the free-pi root used by the passive session reader | `~/.free-pi` |
 | `TOKENTRACKER_FREE_PI_AGENT_DIR` | Override the free-pi agent directory (`~/.free-pi/agent`) | auto |
+
+### GitHub private repository sync <a id="github-private-repo-sync-guide"></a>
+
+Merge usage history across computers without a cloud account by keeping it in a GitHub private repository you own. Open **Settings → App → Local data → GitHub private sync**:
+
+<img src="docs/screenshots/github-private-sync.png" alt="GitHub private sync settings: bound repository, last sync time, Sync now, automatic sync toggle and interval" width="820" />
+
+1. Create a **dedicated private repository** initialized with a README. Public repositories and forks are rejected.
+2. On every device, sign in to GitHub CLI: `gh auth login --hostname github.com`.
+3. In **Settings → App → Local data → GitHub private sync**, enter the repository URL or `owner/repo` and click **Connect repository**.
+4. Click **Sync now**. TokenTracker writes this device's usage history to `tokentracker-usage/` in the repository and imports history from other devices connected to the same repo.
+
+**Automatic sync** is on by default and runs **once every day** while TokenTracker is running. You can turn it off, or change the interval to any whole number of **minutes, hours, or days** (1 minute to 365 days) and save it; the panel always shows the **last sync time** and a **Disconnect** button. Only device-level usage snapshots (token counts, tools, models, time buckets and the device label) are stored in your repository — never prompts, responses, code, credentials or project/session data.
 
 ### Offline usage transfer
 

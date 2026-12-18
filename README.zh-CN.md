@@ -8,6 +8,8 @@
 
 自动采集 **49 款 AI 编码工具** 的 token 用量，全程本地聚合，用一套漂亮的 Dashboard 看真实成本与趋势。不需要云账号、不需要 API Key、不需要任何配置 —— 一条命令搞定。
 
+**🆕 新功能：[GitHub 私库多设备用量同步](#github-private-repo-sync-zh)** —— 用自己的 GitHub 私有仓库在多台电脑之间同步用量历史，无需云账号。
+
 [![npm version](https://img.shields.io/npm/v/tokentracker-cli.svg?color=blue)](https://www.npmjs.com/package/tokentracker-cli)
 [![npm downloads](https://img.shields.io/npm/dm/tokentracker-cli.svg?color=brightgreen)](https://www.npmjs.com/package/tokentracker-cli)
 [![Homebrew](https://img.shields.io/github/v/release/xiufengsun/TokenTracker?label=brew&color=F8B73E&logo=homebrew&logoColor=white)](https://github.com/xiufengsun/homebrew-tokentracker)
@@ -34,6 +36,19 @@
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/M4M11XSNWD)
 
 </div>
+
+---
+
+## 🗂️ 新功能：GitHub 私库多设备用量同步 <a id="github-private-repo-sync-zh"></a>
+
+不需要云账号，也能在多台电脑之间同步用量历史：在 **设置 → 本地数据 → GitHub 私库同步** 中绑定一个专用的 GitHub 私有仓库，每台设备运行一次 `gh auth login --hostname github.com` 登录后点 **立即同步** 即可。多台设备连接同一私库，就能互相导入并同步用量历史。
+
+<img src="docs/screenshots/github-private-sync.png" alt="GitHub 私库同步设置：已绑定仓库、最后同步时间、立即同步、自动同步开关与同步周期" width="820" />
+
+- 🔒 **私有且本地优先** —— 历史只存放在你自己的 GitHub 私有仓库里。仅保存设备级用量快照（token 数量、工具、模型、时间桶与设备名称），绝不包含提示词、回复、代码或凭据。
+- 🔁 **手动 + 自动** —— 随时可点 **立即同步**。**自动同步默认开启**，**默认每 1 天同步一次**；周期可改为任意正整数并选择**分钟 / 小时 / 天**（1 分钟到 365 天）。
+- 🖥️ **多设备合并** —— 每台设备绑定同一个私库即可同步用量历史；面板始终显示**最后同步时间**，并可随时**解除绑定**。
+- 📖 完整步骤见：[GitHub 私库多设备用量同步](#github-private-repo-sync-zh-guide)。
 
 ---
 
@@ -90,6 +105,7 @@ brew install xiufengsun/tokentracker/tokentracker
 
 ## ✨ 特性
 
+- 🗂️ **GitHub 私库多设备同步（无需云账号）** —— 打开 **设置 → 本地数据 → GitHub 私库同步**，绑定一个专用私有仓库，多台设备连接同一私库即可同步用量历史。每台设备运行 `gh auth login --hostname github.com` 登录后手动点 **立即同步**；自动同步默认开启、默认每 1 天一次，可自定义正整数周期并选择分钟 / 小时 / 天，面板会显示最后同步时间。
 - 🔌 **开箱即用支持 49 款 AI 工具** —— Claude Code、Codex CLI、AStudio、Cursor、Gemini CLI、Kiro、OpenCode、OpenSquilla、OpenClaw、Every Code、Hermes Agent、GitHub Copilot、Kimi Code、CodeBuddy、WorkBuddy、Grok Build、oh-my-pi、OmO、pi、free-pi、Dots、Prime Agent、Craft Agents、Reasonix、Muse Code、Kilo CLI、Kilo Code、Roo Code、Antigravity、Zed Agent、Goose、Droid、Mimo Code、DuMate、ZCode、Qoder、AnythingLLM Desktop、Claude Science、DeepSeek Harness、TRAE Work CN、LM Studio、Unsloth Studio、Devin CLI、Cline、MiniMax Code、Command Code、DeepAI Code、TRAE
 - 🏠 **本地优先** —— 跑在本地。直接在本地机器解析日志，无需账号或 API Key。
 - 🚀 **零配置** —— 首次运行自动安装所有 hook。30 秒从零到 Dashboard
@@ -310,6 +326,19 @@ TokenTracker 在本地处理你的用量数据。绝不收集或上传 prompt、
 | `TOKENTRACKER_T3_HOME` | 覆盖用于自动发现 Antigravity（`agy`）配置的 T3 Code 状态目录。未设置时沿用 T3 Code 自己的 `T3CODE_HOME` | `~/.t3`，或 `$T3CODE_HOME` |
 
 ---
+
+### GitHub 私库多设备用量同步 <a id="github-private-repo-sync-zh-guide"></a>
+
+不想登录云账号，也可以把用量历史放在自己的 GitHub 私有仓库里，在多台电脑之间同步。打开 **设置 → 本地数据 → GitHub 私库同步**：
+
+<img src="docs/screenshots/github-private-sync.png" alt="GitHub 私库同步设置：已绑定仓库、最后同步时间、立即同步、自动同步开关与同步周期" width="820" />
+
+1. 新建一个**专用私有仓库**，并用 README 初始化。公开仓库和 fork 会被拒绝。
+2. 在每台设备上运行 `gh auth login --hostname github.com` 登录 GitHub CLI。
+3. 在 **设置 → 本地数据 → GitHub 私库同步** 中填写仓库地址或 `owner/repo`，点击 **绑定仓库**（Connect repository）。
+4. 点击 **立即同步**。TokenTracker 会把本机用量历史写入仓库的 `tokentracker-usage/` 目录，并导入连接同一仓库的其他设备用量。
+
+**自动同步**默认开启，在 TokenTracker 运行期间**默认每 1 天同步一次**；可以关闭，也可以把周期改成任意正整数并选择**分钟 / 小时 / 天**（1 分钟到 365 天）后保存。面板会一直显示**最后同步时间**，并可随时**解除绑定**。仓库中只保存设备级用量快照（token 数量、工具、模型、时间桶与设备名称），绝不包含提示词、回复、代码、凭据或项目/会话数据。
 
 ## 🛠️ 本地开发
 

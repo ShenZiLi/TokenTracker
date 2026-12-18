@@ -32,6 +32,7 @@ async function request({ action, ...values } = {}, retry = true) {
 }
 
 export function localUsageAction(action, values = {}) { return request({ action, ...values }); }
-export function readLocalUsageDevices({ from, to, timeZone, tzOffsetMinutes, timeWindow } = {}) {
-  return request({ from, to, tz: timeZone, tz_offset_minutes: tzOffsetMinutes, time_window: timeWindow });
+export function readGithubUsageStatus() { return request({ github: "status" }); }
+export function readLocalUsageDevices({ from, to, timeZone, tzOffsetMinutes, timeWindow, includeGithub } = {}) {
+  return request({ from, to, tz: timeZone, tz_offset_minutes: tzOffsetMinutes, time_window: timeWindow, github: includeGithub ? 1 : undefined });
 }

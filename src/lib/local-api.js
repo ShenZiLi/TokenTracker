@@ -41,6 +41,7 @@ const {
   createWhatsNewService,
 } = require("./whats-new");
 const { createGithubStarService } = require("./github-star");
+const { createGithubUsageSync } = require("./github-usage-sync");
 
 // How long a local-sync request waits for its sync child before answering.
 // Native clients give up at 130s (macOS) so the server must answer first.
@@ -1593,12 +1594,13 @@ function buildProxyHeaders(headers) {
 // Main handler factory
 // ---------------------------------------------------------------------------
 
-function createLocalApiHandler({ queuePath, serverVersion = null, trackerDataDir: isolatedTrackerDataDir = null, syncContext = null, localHosts = null, whatsNewService = null, githubStarService = null }) {
+function createLocalApiHandler({ queuePath, serverVersion = null, trackerDataDir: isolatedTrackerDataDir = null, syncContext = null, localHosts = null, whatsNewService = null, githubStarService = null, githubUsageOptions = null }) {
   const t3QuotaSource = t3QuotaSourceConfig(process.env);
   const githubStar = githubStarService || createGithubStarService();
   const qp = queuePath || resolveQueuePath();
   const localUsage = createLocalUsageTransfer({ queuePath: qp, normalizeRow: normalizeQueueRow,
     identity: () => ({ id: getOrCreateMachineId(qp), name: getSystemDeviceName(), platform: process.platform }) });
+  const githubUsage = createGithubUsageSync({ ...githubUsageOptions, queuePath: qp, localUsage });
   async function scopedQueueRows(queuePath, url, inWindow) {
     const scope = getRequestedUsageScope(url);
     const ownRows = await readQueueData(queuePath);
@@ -2534,9 +2536,16 @@ function createLocalApiHandler({ queuePath, serverVersion = null, trackerDataDir
       return true;
     }
     if (p === "/api/local-usage") {
-      if (!isAuthorizedLocalMutation(req)) { json(res, { code: "unauthorized" }, 401); return true; }
+      if (!isAuthorizedLocalMutation(req) || req.headers?.["sec-fetch-site"] === "cross-site") {
+        json(res, { code: "unauthorized" }, 401);
+        return true;
+      }
       try {
         if (req.method === "GET") {
+          if (url.searchParams.get("github") === "status") {
+            json(res, await githubUsage.status());
+            return true;
+          }
           const from = url.searchParams.get("from") || "";
           const to = url.searchParams.get("to") || "";
           const context = getTimeZoneContext(url);
@@ -2545,13 +2554,21 @@ function createLocalApiHandler({ queuePath, serverVersion = null, trackerDataDir
             const day = rowDayKey(row, context);
             return day && (!from || day >= from) && (!to || day <= to);
           };
-          json(res, await localUsage.devices(await readQueueData(qp), inRange));
+          const result = await localUsage.devices(await readQueueData(qp), inRange);
+          if (url.searchParams.get("github") === "1") {
+            result.github = await githubUsage.status().catch(() => ({ code: "invalid_state" }));
+          }
+          json(res, result);
         } else if (req.method === "POST") {
           const body = JSON.parse((await readBodyLimited(req, LOCAL_USAGE_MAX_BYTES + 4096)).toString("utf8"));
           if (body.action === "export") json(res, { snapshot: await localUsage.exportSnapshot() });
           else if (body.action === "preview") json(res, await localUsage.preview(body.snapshot));
           else if (body.action === "import") json(res, await localUsage.importSnapshot(body.snapshot, body.token));
           else if (body.action === "remove") { await localUsage.remove(body.machine_id); json(res, { ok: true }); }
+          else if (body.action === "github_bind") json(res, await githubUsage.bind(body.repo));
+          else if (body.action === "github_disconnect") json(res, await githubUsage.disconnect());
+          else if (body.action === "github_sync") json(res, await githubUsage.sync());
+          else if (body.action === "github_auto") json(res, await githubUsage.configureAuto(body));
           else json(res, { code: "invalid_snapshot" }, 400);
         } else json(res, { code: "method_not_allowed" }, 405);
       } catch (error) {
@@ -5116,6 +5133,8 @@ function createLocalApiHandler({ queuePath, serverVersion = null, trackerDataDir
     }
   };
 
+  handleLocalApi.startGithubUsageSync = githubUsage.start;
+  handleLocalApi.stopGithubUsageSync = githubUsage.stop;
   return handleLocalApi;
 }
 

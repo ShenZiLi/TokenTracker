@@ -2320,6 +2320,32 @@ settings.local_data.unchanged,settings,SettingsPage,LocalDataSection,unchanged,T
 settings.local_data.outdated,settings,SettingsPage,LocalDataSection,outdated,A newer snapshot is already imported. This older file will not replace it.,,active
 settings.local_data.saved,settings,SettingsPage,LocalDataSection,saved,Saved to Downloads: {{filename}},,active
 settings.local_data.download_started,settings,SettingsPage,LocalDataSection,download_started,Download started. Check your browser’s downloads to confirm it was saved.,,active
+settings.local_data.github_title,settings,SettingsPage,LocalDataSection,github_title,GitHub private sync,,active
+settings.local_data.github_scope,settings,SettingsPage,LocalDataSection,github_scope,Use a dedicated private repository initialized with a README. Sign in on this device with gh auth login --hostname github.com. Sync saves this device’s usage history in Git and imports usage from other devices.,,active
+settings.local_data.github_repo,settings,SettingsPage,LocalDataSection,github_repo,GitHub repository URL or owner/repo,,active
+settings.local_data.github_bind,settings,SettingsPage,LocalDataSection,github_bind,Connect repository,,active
+settings.local_data.github_disconnect,settings,SettingsPage,LocalDataSection,github_disconnect,Disconnect,,active
+settings.local_data.github_sync,settings,SettingsPage,LocalDataSection,github_sync,Sync now,,active
+settings.local_data.github_last_sync,settings,SettingsPage,LocalDataSection,github_last_sync,Last sync: {{time}},,active
+settings.local_data.github_auto,settings,SettingsPage,LocalDataSection,github_auto,Automatic sync,,active
+settings.local_data.github_auto_hint,settings,SettingsPage,LocalDataSection,github_auto_hint,Runs while TokenTracker is running. The default schedule is every day.,,active
+settings.local_data.github_interval,settings,SettingsPage,LocalDataSection,github_interval,Sync interval,,active
+settings.local_data.github_unit,settings,SettingsPage,LocalDataSection,github_unit,Sync interval unit,,active
+settings.local_data.github_minutes,settings,SettingsPage,LocalDataSection,github_minutes,Minutes,,active
+settings.local_data.github_hours,settings,SettingsPage,LocalDataSection,github_hours,Hours,,active
+settings.local_data.github_days,settings,SettingsPage,LocalDataSection,github_days,Days,,active
+settings.local_data.github_save_interval,settings,SettingsPage,LocalDataSection,github_save_interval,Save interval,,active
+settings.local_data.error.github_invalid_schedule,settings,SettingsPage,LocalDataSection,github_invalid_schedule,Enter a whole-number interval between 1 minute and 365 days.,,active
+settings.local_data.github_never_synced,settings,SettingsPage,LocalDataSection,github_never_synced,Never synced,,active
+settings.local_data.github_synced,settings,SettingsPage,LocalDataSection,github_synced,Sync complete. Device histories added or updated: {{count}}.,,active
+settings.local_data.error.github_invalid_repo,settings,SettingsPage,LocalDataSection,github_invalid_repo,Enter a GitHub repository URL or owner/repo.,,active
+settings.local_data.error.github_private_required,settings,SettingsPage,LocalDataSection,github_private_required,Choose a private GitHub repository dedicated to usage sync. Forks are blocked.,,active
+settings.local_data.error.github_auth_required,settings,SettingsPage,LocalDataSection,github_auth_required,Sign in on this device with gh auth login --hostname github.com and retry.,,active
+settings.local_data.error.github_access_denied,settings,SettingsPage,LocalDataSection,github_access_denied,"GitHub could not open the repository or branch. Check your sign-in, Contents permissions and that the default branch has a commit.",,active
+settings.local_data.error.github_repo_changed,settings,SettingsPage,LocalDataSection,github_repo_changed,The repository or its default branch changed. Check the GitHub repository and the original branch before retrying.,,active
+settings.local_data.error.github_invalid_history,settings,SettingsPage,LocalDataSection,github_invalid_history,The repository contains invalid TokenTracker history. Check the tokentracker-usage folder in GitHub.,,active
+settings.local_data.error.github_write_rejected,settings,SettingsPage,LocalDataSection,github_write_rejected,GitHub rejected the update. Retry after concurrent changes finish or check the branch rules.,,active
+settings.local_data.error.github_request_failed,settings,SettingsPage,LocalDataSection,github_request_failed,GitHub did not confirm the request. Check your connection and retry.,,active
 settings.local_data.error.invalid_snapshot,settings,SettingsPage,LocalDataSection,invalid_snapshot,"Unsupported, damaged or oversized file (maximum 5 MB).",,active
 settings.local_data.error.self_import,settings,SettingsPage,LocalDataSection,self_import,This file belongs to this device. It cannot be imported here.,,active
 settings.local_data.error.snapshot_conflict,settings,SettingsPage,LocalDataSection,snapshot_conflict,The snapshot version conflicts with an existing source. Check the source device.,,active

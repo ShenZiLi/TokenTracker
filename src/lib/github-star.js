@@ -91,7 +91,7 @@ function runGhAuthToken({
     try {
       execFileImpl(
         binaryPath,
-        ["auth", "token"],
+        ["auth", "token", "--hostname", "github.com"],
         { timeout: GH_AUTH_TIMEOUT_MS, windowsHide: true, env: childEnv },
         (error, stdout) => {
           if (error || typeof stdout !== "string") {
